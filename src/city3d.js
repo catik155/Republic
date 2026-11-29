@@ -3,6 +3,7 @@ import { seededValue, dailyStopCount } from './pedestrian-routines.js';
 import { evaluateMapRenderHealth, formatMapRenderFailure } from './map-render-health.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { resolveMapCanvasSize } from './map-canvas-size.js';
+import { summarizeCityLayoutIssues } from './map-layout-audit.js';
 
 const canvas=document.querySelector('#city3d');
 const mapHost=canvas.parentElement;
@@ -371,8 +372,7 @@ function auditCityLayout(){
   if(insideAnyPark(x,z))issues.push('lamp-park:'+i);
   for(let j=i+1;j<lampLocations.length;j++)if(Math.hypot(x-lampLocations[j][0],z-lampLocations[j][1])<2.8)issues.push('lamp-lamp:'+i+'/'+j);
  });
- const count=prefix=>issues.filter(v=>v.startsWith(prefix)).length;
- const report={seed:CITY_LAYOUT_SEED,buildings:bldgs.length,parks:parkShapes.length,parkFixtures:parkFixtures.length,streetLamps:lampLocations.length,partyHQs:partyHeadquarters.length,buildingOverlaps:count('building:'),roadConflicts:count('building-road:')+count('hq-road:'),landmarkConflicts:count('building-hq:')+count('building-park:')+count('hq-park:')+count('building-government:')+count('hq-government:')+count('hq-hq:'),decorationConflicts:count('park-fixture-')+count('lamp-'),issues};
+ const report={seed:CITY_LAYOUT_SEED,buildings:bldgs.length,parks:parkShapes.length,parkFixtures:parkFixtures.length,streetLamps:lampLocations.length,partyHQs:partyHeadquarters.length,...summarizeCityLayoutIssues(issues),issues};
  window.cityMapAudit=report;console.info('[Republic map audit]',report);return report;
 }
 function pointInPolygon([x,z],pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,zi]=pts[i],[xj,zj]=pts[j];if(((zi>z)!=(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))inside=!inside}return inside}
