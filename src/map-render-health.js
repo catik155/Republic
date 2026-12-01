@@ -13,3 +13,22 @@ export function formatMapRenderFailure(reason=''){
  if(!message)return'Неизвестная ошибка';
  return message.length>120?message.slice(0,119)+'…':message;
 }
+
+export function formatMapDiagnosticSummary(diagnostics={},audit=null){
+ const count=value=>Number.isFinite(value)?Math.max(0,Math.round(value)):0;
+ const mode=diagnostics.mode==='3d'?'3D':diagnostics.mode==='2d-fallback'?'Резервная 2D':'Неизвестно';
+ const lines=[
+  `Режим: ${mode}`,
+  `Холст: ${count(diagnostics.canvasWidth)} × ${count(diagnostics.canvasHeight)} px`,
+  `Вызовы отрисовки: ${count(diagnostics.lastRenderCalls)}`,
+  `Пустых кадров подряд: ${count(diagnostics.zeroDrawFrames)}`
+ ];
+ if(audit&&typeof audit==='object'){
+  const issues=Array.isArray(audit.issues)?audit.issues.length:0;
+  lines.push(`Объекты: ${count(audit.buildings)} зданий · ${count(audit.parks)} парков · ${count(audit.partyHQs)} штабов · ${count(audit.streetLamps)} фонарей`);
+  lines.push(`Конфликты: ${issues} · здания ${count(audit.buildingOverlaps)} · дороги ${count(audit.roadConflicts)} · объекты ${count(audit.landmarkConflicts)} · декор ${count(audit.decorationConflicts)}`);
+ }else lines.push('Аудит объектов: ещё не выполнен');
+ const reason=String(diagnostics.fallbackReason??'').trim();
+ if(reason)lines.push(`Причина переключения: ${formatMapRenderFailure(reason)}`);
+ return lines.join('\n');
+}
