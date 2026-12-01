@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { seededValue, dailyStopCount } from './pedestrian-routines.js';
-import { evaluateMapRenderHealth, formatMapRenderFailure } from './map-render-health.js';
+import { evaluateMapRenderHealth, formatMapRenderFailure, formatMapDiagnosticSummary } from './map-render-health.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { resolveMapCanvasSize } from './map-canvas-size.js';
 import { summarizeCityLayoutIssues } from './map-layout-audit.js';
@@ -9,14 +9,29 @@ const canvas=document.querySelector('#city3d');
 const mapHost=canvas.parentElement;
 const mapDiagnostics={mode:'3d',fallbackReason:null,lastRenderCalls:0,zeroDrawFrames:0,canvasWidth:0,canvasHeight:0};
 window.RepublicMapDiagnostics=mapDiagnostics;
+const diagnosticPanel=document.getElementById('mapDiagnosticPanel');
+const diagnosticContent=document.getElementById('mapDiagnosticContent');
+let lastDiagnosticPanelRefresh=0;
+function updateMapDiagnosticPanel(force=false){
+ if(!diagnosticPanel||diagnosticPanel.hidden||!diagnosticContent)return;
+ const now=performance.now();
+ if(!force&&now-lastDiagnosticPanelRefresh<1000)return;
+ lastDiagnosticPanelRefresh=now;
+ diagnosticContent.textContent=formatMapDiagnosticSummary(mapDiagnostics,window.cityMapAudit||null);
+}
+const diagnosticToggle=document.getElementById('mapDiagnosticsToggle');
+const diagnosticClose=document.getElementById('mapDiagnosticClose');
+if(diagnosticToggle&&diagnosticPanel)diagnosticToggle.onclick=()=>{diagnosticPanel.hidden=!diagnosticPanel.hidden;updateMapDiagnosticPanel(true)};
+if(diagnosticClose&&diagnosticPanel)diagnosticClose.onclick=()=>{diagnosticPanel.hidden=true};
 function drawFallbackMap(error){
  if(window.__republicMapFallback)return; mapDiagnostics.mode='2d-fallback';mapDiagnostics.fallbackReason=formatMapRenderFailure(error?.message||error||'');
  window.__republicMapFallback=true;
  console.error('[Republic] 3D map unavailable; using 2D fallback.',error);
  const host=canvas.parentElement,overlay=document.createElement('canvas');
+ mapDiagnostics.canvasWidth=host.clientWidth||window.innerWidth;mapDiagnostics.canvasHeight=host.clientHeight||window.innerHeight;
  overlay.id='city3d-fallback';overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;cursor:grab;touch-action:none';
  host.appendChild(overlay);canvas.style.display='none';
- ['mapcontrols','tabs'].forEach(cls=>{const el=host.querySelector('.'+cls);if(el)el.style.zIndex='2'});
+ ['mapcontrols','tabs','mapDiagnosticPanel'].forEach(cls=>{const el=host.querySelector('.'+cls);if(el)el.style.zIndex='2'});
  const toast=host.querySelector('#toast');if(toast)toast.style.zIndex='2';
  const ctx=overlay.getContext('2d');if(!ctx){const note=document.createElement('div');note.textContent='3D-карта недоступна в этом браузере.';note.style.cssText='position:absolute;z-index:2;inset:20px;color:#dbe5ef;background:#101923;padding:16px';host.appendChild(note);return}
  let zoom=1,panX=0,panY=0,dragging=false,lastX=0,lastY=0,showDistricts=true;
@@ -51,7 +66,7 @@ function drawFallbackMap(error){
   [['Развитие','#3e83e6',-20,-20],['Социал-демократы','#bd4f5c',20,-20],['Нац. союз','#c6a14b',20,20],['Зелёные','#8962bf',-20,20],['Гражданская','#6d8395',-20,0]].forEach(([name,color,x,z])=>{ctx.fillStyle=color;ctx.fillRect(x-1.15,z-1.15,2.3,2.3);ctx.strokeStyle='#d7e3ef';ctx.lineWidth=.22;ctx.strokeRect(x-1.15,z-1.15,2.3,2.3);ctx.fillStyle='#fff';ctx.font='1.8px sans-serif';ctx.textAlign='center';ctx.fillText('ШТАБ',x,z+3.2)});
   if(document.querySelector('#showPeople')?.checked!==false){const time=performance.now()/1000;for(let i=0;i<26;i++){const horizontal=i%2===0,road=roads[i%4],t=(time*.045+i*.037)%1,x=horizontal?-30+60*t:road,z=horizontal?road:-30+60*t;ctx.fillStyle=['#4a91ff','#d35a66','#d9b65c','#a681df','#86a0b9'][i%5];ctx.beginPath();ctx.arc(x,z,.34,0,Math.PI*2);ctx.fill()}}
   ctx.restore();ctx.fillStyle='#dbe5ef';ctx.font='bold 13px Segoe UI,system-ui,sans-serif';ctx.textAlign='left';ctx.fillText('Republic · резервная 2D-карта',14,24);ctx.fillStyle='#c4a99b';ctx.font='11px Segoe UI,system-ui,sans-serif';const diagnostic='Причина: '+mapDiagnostics.fallbackReason,maxLineWidth=Math.max(120,w-28),reasonLines=[];let reasonLine='';diagnostic.split(' ').forEach(word=>{const candidate=reasonLine?reasonLine+' '+word:word;if(ctx.measureText(candidate).width>maxLineWidth&&reasonLine){reasonLines.push(reasonLine);reasonLine=word}else reasonLine=candidate});if(reasonLine)reasonLines.push(reasonLine);reasonLines.slice(0,3).forEach((line,i)=>ctx.fillText(line,14,42+i*14));ctx.fillStyle='#9aadc0';ctx.font='11px Segoe UI,system-ui,sans-serif';ctx.textAlign='right';ctx.fillText('3D недоступно · перетаскивание: обзор · колесо: масштаб',w-14,24);
-  requestAnimationFrame(renderFallback)
+  updateMapDiagnosticPanel();requestAnimationFrame(renderFallback)
  }
  overlay.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;overlay.setPointerCapture?.(e.pointerId);overlay.style.cursor='grabbing'});
  overlay.addEventListener('pointermove',e=>{if(dragging){panX+=e.clientX-lastX;panY+=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY}});
@@ -513,7 +528,7 @@ adminOpen?.addEventListener('click',syncMetricSliders);
  });
 window.cityAdmin={getSettings:()=>({...pedestrianAdmin}),setResidents:n=>{pedestrianAdmin.count=Math.max(90,Math.min(150,Number(n)||110));if(residentSlider)residentSlider.value=pedestrianAdmin.count;updateResidentVisibility();updateAdminLabels()}};
 updateAdminLabels();auditHQ();auditCityLayout();
-const clock=new THREE.Clock();let lastLayerRefresh=0,fallbackActive=false;canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();fallbackActive=true;drawFallbackMap(new Error('WebGL-контекст потерян'))});function animate(){requestAnimationFrame(animate);if(fallbackActive)return;try{const elapsed=clock.getElapsedTime();movePedestrians(elapsed);if(elapsed-lastLayerRefresh>1){applyLayer();lastLayerRefresh=elapsed}controls.update();renderer.render(scene,camera);const calls=renderer.info.render.calls;mapDiagnostics.lastRenderCalls=calls;mapDiagnostics.canvasWidth=canvas.clientWidth;mapDiagnostics.canvasHeight=canvas.clientHeight;mapDiagnostics.zeroDrawFrames=calls===0?mapDiagnostics.zeroDrawFrames+1:0;const health=evaluateMapRenderHealth({width:canvas.clientWidth,height:canvas.clientHeight,drawCalls:calls,zeroDrawFrames:mapDiagnostics.zeroDrawFrames});if(!health.healthy){fallbackActive=true;drawFallbackMap(new Error(health.reason))}}catch(error){fallbackActive=true;drawFallbackMap(error)}}animate();
+const clock=new THREE.Clock();let lastLayerRefresh=0,fallbackActive=false;canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();fallbackActive=true;drawFallbackMap(new Error('WebGL-контекст потерян'))});function animate(){requestAnimationFrame(animate);if(fallbackActive)return;try{const elapsed=clock.getElapsedTime();movePedestrians(elapsed);if(elapsed-lastLayerRefresh>1){applyLayer();lastLayerRefresh=elapsed}controls.update();renderer.render(scene,camera);const calls=renderer.info.render.calls;mapDiagnostics.lastRenderCalls=calls;mapDiagnostics.canvasWidth=canvas.clientWidth;mapDiagnostics.canvasHeight=canvas.clientHeight;mapDiagnostics.zeroDrawFrames=calls===0?mapDiagnostics.zeroDrawFrames+1:0;updateMapDiagnosticPanel();const health=evaluateMapRenderHealth({width:canvas.clientWidth,height:canvas.clientHeight,drawCalls:calls,zeroDrawFrames:mapDiagnostics.zeroDrawFrames});if(!health.healthy){fallbackActive=true;drawFallbackMap(new Error(health.reason))}}catch(error){fallbackActive=true;drawFallbackMap(error)}}animate();
 function toast(msg){const el=document.querySelector('#toast');el.textContent=msg;el.style.display='block';clearTimeout(el._timer);el._timer=setTimeout(()=>el.style.display='none',2100)}
 // Menu creation/opening is handled in index.html independently of WebGL.
 // Campaign, law proposals and calendar advancement are implemented in src/game.js.
