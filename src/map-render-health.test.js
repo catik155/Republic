@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateMapRenderHealth, formatMapRenderFailure, MAP_EMPTY_RENDER_FRAME_LIMIT } from './map-render-health.js';
+import { evaluateMapRenderHealth, formatMapRenderFailure, formatMapDiagnosticSummary, MAP_EMPTY_RENDER_FRAME_LIMIT } from './map-render-health.js';
 
 test('lost WebGL context immediately requests fallback',()=>{
  assert.deepEqual(evaluateMapRenderHealth({width:800,height:600,drawCalls:12,zeroDrawFrames:0,contextLost:true}),{healthy:false,reason:'WebGL-контекст потерян'});
@@ -31,4 +31,28 @@ test('fallback diagnostic message is normalized and capped',()=>{
  const result=formatMapRenderFailure(long);
  assert.equal(result.length,120);
  assert.ok(result.endsWith('…'));
+});
+
+test('diagnostic summary reports 3D render and city audit counters',()=>{
+ const summary=formatMapDiagnosticSummary({mode:'3d',canvasWidth:1280,canvasHeight:720,lastRenderCalls:18,zeroDrawFrames:0},{buildings:96,parks:3,partyHQs:5,streetLamps:32,issues:['building:1/2','building-road:4'],buildingOverlaps:1,roadConflicts:1,landmarkConflicts:0,decorationConflicts:0});
+ assert.match(summary,/Режим: 3D/);
+ assert.match(summary,/Холст: 1280 × 720 px/);
+ assert.match(summary,/Вызовы отрисовки: 18/);
+ assert.match(summary,/96 зданий · 3 парков · 5 штабов · 32 фонарей/);
+ assert.match(summary,/Конфликты: 2 · здания 1 · дороги 1/);
+});
+
+test('diagnostic summary includes fallback reason and safely handles missing audit',()=>{
+ const summary=formatMapDiagnosticSummary({mode:'2d-fallback',canvasWidth:640,canvasHeight:320,lastRenderCalls:0,zeroDrawFrames:90,fallbackReason:'WebGL lost context'});
+ assert.match(summary,/Резервная 2D/);
+ assert.match(summary,/Аудит объектов: ещё не выполнен/);
+ assert.match(summary,/Причина переключения: WebGL lost context/);
+});
+
+test('diagnostic summary is safe for empty or malformed values',()=>{
+ const summary=formatMapDiagnosticSummary({mode:'unexpected',canvasWidth:NaN,canvasHeight:-1,lastRenderCalls:NaN,zeroDrawFrames:-3},{});
+ assert.match(summary,/Режим: Неизвестно/);
+ assert.match(summary,/Холст: 0 × 0 px/);
+ assert.match(summary,/Вызовы отрисовки: 0/);
+ assert.match(summary,/Конфликты: 0/);
 });
