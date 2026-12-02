@@ -3,6 +3,7 @@ import { seededValue, dailyStopCount } from './pedestrian-routines.js';
 import { evaluateMapRenderHealth, formatMapRenderFailure, formatMapDiagnosticSummary } from './map-render-health.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { resolveMapCanvasSize } from './map-canvas-size.js';
+import { resolveMapCameraPose } from './map-camera-framing.js';
 import { summarizeCityLayoutIssues } from './map-layout-audit.js';
 
 const canvas=document.querySelector('#city3d');
@@ -94,10 +95,19 @@ renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#080e15');
 scene.fog=new THREE.Fog('#080e15',85,155);
-const camera=new THREE.PerspectiveCamera(42,initialWidth/initialHeight,.1,280);
-camera.position.set(54,66,68);
+const initialCameraPose=resolveMapCameraPose({width:initialWidth,height:initialHeight});
+const camera=new THREE.PerspectiveCamera(42,initialWidth/initialHeight,.1,800);
+camera.position.set(initialCameraPose.x,initialCameraPose.y,initialCameraPose.z);
 const controls=new OrbitControls(camera,renderer.domElement);
-controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.06;controls.maxPolarAngle=Math.PI*.46;controls.minDistance=28;controls.maxDistance=145;
+controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.06;controls.maxPolarAngle=Math.PI*.46;controls.minDistance=28;controls.maxDistance=560;
+let cameraWasAdjusted=false;
+controls.addEventListener('start',()=>{cameraWasAdjusted=true});
+function applyDefaultCameraPose(width,height){
+ const pose=resolveMapCameraPose({width,height});
+ camera.position.set(pose.x,pose.y,pose.z);
+ controls.target.set(0,0,0);
+ controls.update();
+}
 scene.add(new THREE.HemisphereLight(0x9bb8d5,0x182019,2.1));
 const sun=new THREE.DirectionalLight(0xb8d0e9,2.6);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
 const city=new THREE.Group();scene.add(city);
@@ -478,7 +488,7 @@ const layerColors={political:politicalColors,economic:['#344d64','#426e61','#7d6
 function politicalWinnerForDistrict(i){const state=window.republicState,support=state?.support||[32,28,20,12,8],colors=state?.partyColors||politicalColors,scores=support.map((v,p)=>Math.max(0,v+Math.sin((i+1)*8.17+(p+1)*3.91)*6)),winner=scores.reduce((best,v,p)=>v>scores[best]?p:best,0),total=scores.reduce((a,b)=>a+b,0)||1;return{winner,color:colors[winner]||politicalColors[winner%politicalColors.length],name:state?.partyNames?.[winner]||'Партия',share:scores[winner]/total*100}}function applyLayer(){const active=layerIds.find(id=>document.getElementById(id).checked)||null;districtMeshes.forEach((m,i)=>{const color=active==='political'?politicalWinnerForDistrict(i).color:active?layerColors[active][i%layerColors[active].length]:districts[i].color;m.material.color.set(color)})}
 layerIds.forEach(id=>document.getElementById(id).addEventListener('change',()=>{if(document.getElementById(id).checked)layerIds.filter(other=>other!==id).forEach(other=>document.getElementById(other).checked=false);applyLayer()}));
 document.querySelector('#toggleDistrict').onclick=()=>{showDistricts=!showDistricts;districtMeshes.forEach(m=>m.visible=showDistricts);toast(showDistricts?'Районы отображены':'Заливка районов скрыта')};
-document.querySelector('#resetCamera').onclick=()=>{camera.position.set(54,66,68);controls.target.set(0,0,0);controls.update()};
+document.querySelector('#resetCamera').onclick=()=>{cameraWasAdjusted=false;fitCanvas();toast('Камера подстроена под размер карты')};
 function fitCanvas(){
  const host=canvas.parentElement;
  const r=host.getBoundingClientRect();
@@ -487,6 +497,7 @@ function fitCanvas(){
  if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio())||camera.aspect!==w/h){
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
  }
+ if(!cameraWasAdjusted)applyDefaultCameraPose(w,h);
 }
 window.addEventListener('resize',fitCanvas);
 window.addEventListener('orientationchange',()=>requestAnimationFrame(fitCanvas));
