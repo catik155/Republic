@@ -42,6 +42,12 @@ test('diagnostic summary reports 3D render and city audit counters',()=>{
  assert.match(summary,/Конфликты: 2 · здания 1 · дороги 1/);
 });
 
+test('diagnostic summary exposes scene geometry and camera framing',()=>{
+ const summary=formatMapDiagnosticSummary({mode:'3d',sceneChildren:4,cityChildren:120,visibleMeshes:118,cameraDistance:142,cameraTarget:'0.0, 0.0, 0.0'});
+ assert.match(summary,/Сцена: 4 узлов · 120 объектов города · 118 видимых мешей/);
+ assert.match(summary,/Камера: дистанция 142 · цель 0\.0, 0\.0, 0\.0/);
+});
+
 test('diagnostic summary includes fallback reason and safely handles missing audit',()=>{
  const summary=formatMapDiagnosticSummary({mode:'2d-fallback',canvasWidth:640,canvasHeight:320,lastRenderCalls:0,zeroDrawFrames:90,fallbackReason:'WebGL lost context'});
  assert.match(summary,/Резервная 2D/);
