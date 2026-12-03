@@ -25,6 +25,8 @@ export function formatMapDiagnosticSummary(diagnostics={},audit=null){
  ];
  if(audit&&typeof audit==='object'){
   const issues=Array.isArray(audit.issues)?audit.issues.length:0;
+  if(Number.isFinite(diagnostics.sceneChildren))lines.push(`Сцена: ${count(diagnostics.sceneChildren)} узлов · ${count(diagnostics.cityChildren)} объектов города · ${count(diagnostics.visibleMeshes)} видимых мешей`);
+  if(Number.isFinite(diagnostics.cameraDistance))lines.push(`Камера: дистанция ${count(diagnostics.cameraDistance)} · цель ${formatMapRenderFailure(diagnostics.cameraTarget??'не задана')}`);
   lines.push(`Объекты: ${count(audit.buildings)} зданий · ${count(audit.parks)} парков · ${count(audit.partyHQs)} штабов · ${count(audit.streetLamps)} фонарей`);
   lines.push(`Конфликты: ${issues} · здания ${count(audit.buildingOverlaps)} · дороги ${count(audit.roadConflicts)} · объекты ${count(audit.landmarkConflicts)} · декор ${count(audit.decorationConflicts)}`);
  }else lines.push('Аудит объектов: ещё не выполнен');
