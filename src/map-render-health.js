@@ -9,7 +9,7 @@ export function evaluateMapRenderHealth({width,height,drawCalls,zeroDrawFrames,c
 }
 
 export function formatMapRenderFailure(reason=''){
- const message=String(reason??'').replace(/\\s+/g,' ').trim();
+ const message=String(reason??'').replace(/\s+/g,' ').trim();
  if(!message)return'Неизвестная ошибка';
  return message.length>120?message.slice(0,119)+'…':message;
 }
@@ -32,5 +32,5 @@ export function formatMapDiagnosticSummary(diagnostics={},audit=null){
  }else lines.push('Аудит объектов: ещё не выполнен');
  const reason=String(diagnostics.fallbackReason??'').trim();
  if(reason)lines.push(`Причина переключения: ${formatMapRenderFailure(reason)}`);
- return lines.join('\\n');
+ return lines.join('\n');
 }
