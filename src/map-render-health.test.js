@@ -10,6 +10,10 @@ test('zero-size canvas requests fallback',()=>{
  assert.equal(evaluateMapRenderHealth({width:0,height:600,drawCalls:10,zeroDrawFrames:0}).healthy,false);
 });
 
+test('scene with no visible meshes requests fallback immediately',()=>{
+ assert.deepEqual(evaluateMapRenderHealth({width:800,height:600,drawCalls:4,zeroDrawFrames:0,visibleMeshes:0}),{healthy:false,reason:'В 3D-сцене нет видимых объектов'});
+});
+
 test('empty render loop requests fallback after the frame threshold, not before',()=>{
  const input={width:800,height:600,drawCalls:0,zeroDrawFrames:MAP_EMPTY_RENDER_FRAME_LIMIT-1};
  assert.equal(evaluateMapRenderHealth(input).healthy,true);
