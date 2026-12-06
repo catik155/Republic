@@ -1,6 +1,6 @@
 export const MAP_EMPTY_RENDER_FRAME_LIMIT=90;
 
-export function evaluateMapRenderHealth({width,height,drawCalls,zeroDrawFrames,contextLost=false}={}){
+export function evaluateMapRenderHealth({width,height,drawCalls,zeroDrawFrames,visibleMeshes,contextLost=false}={}){
  if(contextLost)return{healthy:false,reason:'WebGL-контекст потерян'};
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<1||height<1)return{healthy:false,reason:'Холст карты имеет нулевой размер'};
  if(!Number.isFinite(drawCalls)||drawCalls<0)return{healthy:false,reason:'Некорректное число вызовов рендеринга'};
