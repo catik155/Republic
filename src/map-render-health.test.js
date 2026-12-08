@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateMapRenderHealth, formatMapRenderFailure, formatMapDiagnosticSummary, MAP_EMPTY_RENDER_FRAME_LIMIT } from './map-render-health.js';
+import { evaluateMapRenderHealth, formatMapRenderFailure, formatMapDiagnosticSummary, countVisibleRenderableMeshes, MAP_EMPTY_RENDER_FRAME_LIMIT } from './map-render-health.js';
 
 test('lost WebGL context immediately requests fallback',()=>{
  assert.deepEqual(evaluateMapRenderHealth({width:800,height:600,drawCalls:12,zeroDrawFrames:0,contextLost:true}),{healthy:false,reason:'WebGL-контекст потерян'});
@@ -65,4 +65,20 @@ test('diagnostic summary is safe for empty or malformed values',()=>{
  assert.match(summary,/Холст: 0 × 0 px/);
  assert.match(summary,/Вызовы отрисовки: 0/);
  assert.match(summary,/Конфликты: 0/);
+});
+
+test('renderable mesh counter excludes meshes hidden by an ancestor',()=>{
+ const mesh={isMesh:true,visible:true,geometry:{attributes:{position:{count:24}}},material:{visible:true},parent:null};
+ const hiddenParent={visible:false,parent:null};
+ mesh.parent=hiddenParent;
+ const root={traverse(visitor){visitor(mesh);visitor(hiddenParent)}};
+ assert.equal(countVisibleRenderableMeshes(root),0);
+});
+
+test('renderable mesh counter ignores empty geometry and invisible materials',()=>{
+ const visible={isMesh:true,visible:true,geometry:{attributes:{position:{count:24}}},material:{visible:true},parent:null};
+ const empty={...visible,geometry:{attributes:{position:{count:0}}}};
+ const hiddenMaterial={...visible,material:{visible:false}};
+ const root={traverse(visitor){[visible,empty,hiddenMaterial].forEach(visitor)}};
+ assert.equal(countVisibleRenderableMeshes(root),1);
 });
