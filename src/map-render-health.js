@@ -1,5 +1,22 @@
 export const MAP_EMPTY_RENDER_FRAME_LIMIT=90;
 
+// Count meshes that can actually participate in rendering, not merely objects
+// whose own visible flag is true (an invisible parent hides its whole subtree).
+export function countVisibleRenderableMeshes(root){
+ let count=0;
+ root?.traverse?.(object=>{
+  if(!object.isMesh||!object.geometry?.attributes?.position||object.geometry.attributes.position.count<1)return;
+  let current=object;
+  while(current){
+   if(current.visible===false)return;
+   current=current.parent;
+  }
+  const materials=Array.isArray(object.material)?object.material:[object.material];
+  if(materials.length&&materials.some(material=>material&&material.visible!==false))count++;
+ });
+ return count;
+}
+
 export function evaluateMapRenderHealth({width,height,drawCalls,zeroDrawFrames,visibleMeshes,contextLost=false}={}){
  if(contextLost)return{healthy:false,reason:'WebGL-контекст потерян'};
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<1||height<1)return{healthy:false,reason:'Холст карты имеет нулевой размер'};
