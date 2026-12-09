@@ -43,6 +43,7 @@ export function formatMapDiagnosticSummary(diagnostics={},audit=null){
  ];
  if(Number.isFinite(diagnostics.sceneChildren))lines.push(`Сцена: ${count(diagnostics.sceneChildren)} узлов · ${count(diagnostics.cityChildren)} объектов города · ${count(diagnostics.visibleMeshes)} видимых мешей`);
  if(Number.isFinite(diagnostics.cameraDistance))lines.push(`Камера: дистанция ${count(diagnostics.cameraDistance)} · цель ${formatMapRenderFailure(diagnostics.cameraTarget??'не задана')}`);
+ if(Number.isFinite(diagnostics.frustumMeshes))lines.push(`В поле зрения камеры: ${count(diagnostics.frustumMeshes)} мешей`);
  if(audit&&typeof audit==='object'){
   const issues=Array.isArray(audit.issues)?audit.issues.length:0;
   lines.push(`Объекты: ${count(audit.buildings)} зданий · ${count(audit.parks)} парков · ${count(audit.partyHQs)} штабов · ${count(audit.streetLamps)} фонарей`);
