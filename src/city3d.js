@@ -95,7 +95,7 @@ renderer.toneMappingExposure=1.05;
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#080e15');
-scene.fog=new THREE.Fog('#080e15',85,155);
+scene.fog=new THREE.Fog('#080e15',130,280);
 const initialCameraPose=resolveMapCameraPose({width:initialWidth,height:initialHeight});
 const camera=new THREE.PerspectiveCamera(42,initialWidth/initialHeight,.1,800);
 camera.position.set(initialCameraPose.x,initialCameraPose.y,initialCameraPose.z);
