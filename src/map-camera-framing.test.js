@@ -41,3 +41,12 @@ test('camera distance respects configured bounds', () => {
   assert.equal(near.distance, 180);
   assert.equal(far.distance, 200);
 });
+
+test('camera framing accounts for ground depth and building height along the camera vertical axis', () => {
+  const lowBuildings = resolveMapCameraPose({ width: 1280, height: 720, buildingHeight: 1 });
+  const tallBuildings = resolveMapCameraPose({ width: 1280, height: 720, buildingHeight: 36 });
+  assert.ok(tallBuildings.distance > lowBuildings.distance);
+  const shallowCity = resolveMapCameraPose({ width: 1280, height: 720, footprintWidth: 96, footprintDepth: 30 });
+  const deepCity = resolveMapCameraPose({ width: 1280, height: 720, footprintWidth: 96, footprintDepth: 120 });
+  assert.ok(deepCity.distance > shallowCity.distance);
+});
