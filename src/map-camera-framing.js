@@ -40,8 +40,12 @@ export function resolveMapCameraPose({
   const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * aspect);
 
   const horizontalSpan = Math.cos(azimuth) * safeWidth + Math.sin(azimuth) * safeDepth;
-  const verticalGroundSpan = Math.sin(elevation) * (Math.sin(azimuth) * safeWidth + Math.cos(azimuth) * safeDepth);
-  const verticalSpan = verticalGroundSpan + Math.cos(elevation) * safeBuildingHeight;
+  const groundDepthInView = Math.sin(azimuth) * safeWidth + Math.cos(azimuth) * safeDepth;
+  // Ground depth projects onto the camera's vertical axis by cos(elevation);
+  // building height projects by sin(elevation). Keep these components distinct.
+  const verticalGroundSpan = Math.cos(elevation) * groundDepthInView;
+  const verticalBuildingSpan = Math.sin(elevation) * safeBuildingHeight;
+  const verticalSpan = verticalGroundSpan + verticalBuildingSpan;
   const horizontalDistance = horizontalSpan / (2 * Math.tan(horizontalHalfFov));
   const verticalDistance = verticalSpan / (2 * Math.tan(verticalHalfFov));
   const lowerBound = positive(minDistance, 60);
