@@ -50,3 +50,13 @@ test('camera framing accounts for ground depth and building height along the cam
   const deepCity = resolveMapCameraPose({ width: 1280, height: 720, footprintWidth: 96, footprintDepth: 120 });
   assert.ok(deepCity.distance > shallowCity.distance);
 });
+
+
+test('overhead camera frames ground depth but does not inflate distance for building height', () => {
+  const direction = { x: 0, y: 1, z: 0 };
+  const shallow = resolveMapCameraPose({ width: 1280, height: 720, footprintWidth: 96, footprintDepth: 30, direction });
+  const deep = resolveMapCameraPose({ width: 1280, height: 720, footprintWidth: 96, footprintDepth: 120, direction });
+  const tall = resolveMapCameraPose({ width: 1280, height: 720, footprintWidth: 96, footprintDepth: 30, buildingHeight: 80, direction });
+  assert.ok(deep.distance > shallow.distance);
+  assert.equal(tall.distance, shallow.distance);
+});
