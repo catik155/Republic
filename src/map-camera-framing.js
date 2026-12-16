@@ -32,7 +32,7 @@ export function resolveMapCameraPose({
   const dy = Number.isFinite(direction?.y) ? direction.y : DEFAULT_DIRECTION.y;
   const dz = Number.isFinite(direction?.z) ? direction.z : DEFAULT_DIRECTION.z;
   const directionLength = Math.hypot(dx, dy, dz) || 1;
-  const horizontalLength = Math.hypot(dx, dz) || 1;
+  const horizontalLength = Math.hypot(dx, dz);
   const azimuth = Math.atan2(Math.abs(dx), Math.abs(dz));
   const elevation = Math.atan2(Math.abs(dy), horizontalLength);
   const aspect = viewportWidth / viewportHeight;
@@ -41,8 +41,8 @@ export function resolveMapCameraPose({
 
   const horizontalSpan = Math.cos(azimuth) * safeWidth + Math.sin(azimuth) * safeDepth;
   const groundDepthInView = Math.sin(azimuth) * safeWidth + Math.cos(azimuth) * safeDepth;
-  // Ground depth projects onto the camera's vertical axis by cos(elevation);
-  // building height projects by sin(elevation). Keep these components distinct.
+  // Ground depth projects onto the camera's vertical axis by sin(elevation);
+  // building height projects by cos(elevation). Keep these components distinct.
   const verticalGroundSpan = Math.sin(elevation) * groundDepthInView;
   const verticalBuildingSpan = Math.cos(elevation) * safeBuildingHeight;
   const verticalSpan = verticalGroundSpan + verticalBuildingSpan;
