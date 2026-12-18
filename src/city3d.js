@@ -171,7 +171,7 @@ function makeLabel(text){
 }
 const districtMeshes=[];
 districts.forEach((d,i)=>{
- const geom=new THREE.ExtrudeGeometry(shapeFromPolygon(d.pts),{depth:.7,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.25,bevelThickness:.18});
+ const geom=new THREE.ExtrudeGeometry(shapeFromPolygon(d.pts),{depth:.08,bevelEnabled:false,steps:1});
  geom.rotateX(-Math.PI/2);
  const mat=new THREE.MeshStandardMaterial({color:d.color,roughness:.95,transparent:true,opacity:.62,depthWrite:false});
  const mesh=new THREE.Mesh(geom,mat);mesh.position.y=.03;mesh.receiveShadow=true;mesh.renderOrder=2;mesh.userData.district=d;city.add(mesh);districtMeshes.push(mesh);
