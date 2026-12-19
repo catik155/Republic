@@ -180,7 +180,7 @@ districts.forEach((d,i)=>{
 });
 const asphalt=new THREE.MeshStandardMaterial({color:'#222c36',roughness:1});
 const avenueAsphalt=new THREE.MeshStandardMaterial({color:'#29343e',roughness:1});
-function road(x1,z1,x2,z2,width=3.1){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz),cx=(x1+x2)/2,cz=(z1+z2)/2;const m=new THREE.Mesh(new THREE.BoxGeometry(width,.12,len),width>=4?avenueAsphalt:asphalt);m.position.set(cx,.06,cz);m.rotation.y=angle;m.receiveShadow=true;city.add(m)}
+function road(x1,z1,x2,z2,width=3.1){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz),cx=(x1+x2)/2,cz=(z1+z2)/2;const m=new THREE.Mesh(new THREE.BoxGeometry(width,.18,len),width>=4?avenueAsphalt:asphalt);m.position.set(cx,.09,cz);m.rotation.y=angle;m.receiveShadow=true;city.add(m)}
 // Organic road plan: staggered arterials, angled links and short curved-like segmented streets.
 // Regular connected street grid: restore straight, aligned roads and clear intersections.
 const avenuePaths=[
