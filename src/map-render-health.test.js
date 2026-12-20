@@ -14,7 +14,7 @@ test('scene with no visible meshes requests fallback immediately',()=>{
  assert.deepEqual(evaluateMapRenderHealth({width:800,height:600,drawCalls:4,zeroDrawFrames:0,visibleMeshes:0}),{healthy:false,reason:'В 3D-сцене нет видимых объектов'});
 });
 
-test('empty render loop requests fallback after the frame threshold, not before',()=>{
+test('camera with no objects in its frustum requests fallback after 90 frames',()=>{\n const input={width:800,height:600,drawCalls:24,zeroDrawFrames:0,frustumMeshes:0,zeroFrustumFrames:MAP_EMPTY_RENDER_FRAME_LIMIT-1};\n assert.equal(evaluateMapRenderHealth(input).healthy,true);\n assert.deepEqual(evaluateMapRenderHealth({...input,zeroFrustumFrames:MAP_EMPTY_RENDER_FRAME_LIMIT}),{healthy:false,reason:'Камера не видит ни одного объекта сцены в течение 90 кадров'});\n});\n\ntest('empty render loop requests fallback after the frame threshold, not before',()=>{
  const input={width:800,height:600,drawCalls:0,zeroDrawFrames:MAP_EMPTY_RENDER_FRAME_LIMIT-1};
  assert.equal(evaluateMapRenderHealth(input).healthy,true);
  assert.equal(evaluateMapRenderHealth({...input,zeroDrawFrames:MAP_EMPTY_RENDER_FRAME_LIMIT}).healthy,false);
