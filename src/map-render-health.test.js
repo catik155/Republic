@@ -88,3 +88,12 @@ test('renderable mesh counter ignores empty geometry and invisible materials',()
  const root={traverse(visitor){[visible,empty,hiddenMaterial].forEach(visitor)}};
  assert.equal(countVisibleRenderableMeshes(root),1);
 });
+
+test('WebGL render errors request fallback with a readable diagnostic',()=>{
+ const result=evaluateMapRenderHealth({width:800,height:600,drawCalls:12,zeroDrawFrames:0,webglError:'INVALID_OPERATION'});
+ assert.deepEqual(result,{healthy:false,reason:'Ошибка WebGL: INVALID_OPERATION'});
+});
+
+test('a clean WebGL frame keeps the map active',()=>{
+ assert.deepEqual(evaluateMapRenderHealth({width:800,height:600,drawCalls:12,zeroDrawFrames:0,webglError:null}),{healthy:true,reason:''});
+});
