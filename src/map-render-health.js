@@ -17,8 +17,9 @@ export function countVisibleRenderableMeshes(root){
  return count;
 }
 
-export function evaluateMapRenderHealth({width,height,drawCalls,zeroDrawFrames,zeroFrustumFrames,frustumMeshes,visibleMeshes,contextLost=false}={}){
+export function evaluateMapRenderHealth({width,height,drawCalls,zeroDrawFrames,zeroFrustumFrames,frustumMeshes,visibleMeshes,contextLost=false,webglError=null}={}){
  if(contextLost)return{healthy:false,reason:'WebGL-контекст потерян'};
+ if(webglError)return{healthy:false,reason:`Ошибка WebGL: ${formatMapRenderFailure(webglError)}`};
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<1||height<1)return{healthy:false,reason:'Холст карты имеет нулевой размер'};
  if(!Number.isFinite(drawCalls)||drawCalls<0)return{healthy:false,reason:'Некорректное число вызовов рендеринга'};
  if(Number.isFinite(visibleMeshes)&&visibleMeshes<1)return{healthy:false,reason:'В 3D-сцене нет видимых объектов'};
